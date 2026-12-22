@@ -13,3 +13,4 @@ The viewer counts Markdown checkboxes. Edit and commit the Markdown to update an
 - [005 — Generate C# CCSDS packet codecs](005-ccsds-packet-codecs.md) · Completed
 - [006 — Generate one file per type](006-one-file-per-type.md) · Completed
 - [007 — Generate kebab-case frontend filenames](007-kebab-case-frontend.md) · Completed
+- [008 — Copy project skills into Claude](008-copy-claude-skills.md) · Completed
