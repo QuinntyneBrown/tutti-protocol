@@ -1,0 +1,13 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+System_Boundary(packages, "Tutti messages") {
+ Container(cli, "Generator", ".NET tool")
+ Container(lib, "Packet library", "NuGet")
+}
+System_Ext(app, ".NET application")
+System_Ext(peer, "Tutti node")
+Rel(cli, lib, "Emits C# source")
+Rel(app, lib, "Serializes and parses")
+BiRel(app, peer, "Sends and receives", "UDP")
+@enduml

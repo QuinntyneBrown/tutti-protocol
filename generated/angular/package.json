@@ -1,0 +1,13 @@
+{
+  "name": "tutti-station-messages",
+  "version": "1.3.0",
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc --strict --declaration --module nodenext --target es2022 --outDir dist index.ts",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": { "@angular/core": ">=20 <23", "@microsoft/signalr": "^10.0.0" },
+  "devDependencies": { "typescript": "~5.9.3", "@angular/core": "^21.0.0", "@microsoft/signalr": "^10.0.0" }
+}

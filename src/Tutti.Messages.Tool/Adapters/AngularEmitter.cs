@@ -44,12 +44,13 @@ internal sealed class AngularEmitter : IEmitter
     {
         var n = message.Name;
         var fields = message.Fields.Select(f =>
-            $"  {f.Key}: {(f.Value == "integer" ? "number" : f.Value)};");
+            $"  {f.Key}: {(f.Value switch { "integer" => "number", "object" => "Record<string, unknown>", _ => f.Value })};");
         var guards = message.Fields.Select(f =>
         {
             var field = $"data.{f.Key}";
             var check = f.Value switch
             {
+                "object" => $"!{field} || typeof {field} !== 'object' || Array.isArray({field})",
                 "integer" => $"typeof {field} !== 'number' || !Number.isInteger({field}) || {field} < -2147483648 || {field} > 2147483647",
                 "number" => $"!Number.isFinite({field})",
                 _ => $"typeof {field} !== '{f.Value}'"

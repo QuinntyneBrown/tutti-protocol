@@ -10,3 +10,4 @@ Slice or Epic for type, a journey code or n/a, and an effort estimate in days.
 The viewer counts Markdown checkboxes. Edit and commit the Markdown to update an issue.
 
 - [004 — Generate SignalR message packages](004-generate-message-packages.md) · Completed
+- [005 — Generate C# CCSDS packet codecs](005-ccsds-packet-codecs.md) · Completed

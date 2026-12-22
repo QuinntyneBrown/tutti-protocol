@@ -8,3 +8,11 @@ A maintainer defines a contract and chooses its release version. The maintainer 
 the tool and packs both projects. Application developers install the packages,
 supply their own SignalR connections, send typed messages and dispose subscriptions.
 See [issue 004](issues/004-generate-message-packages.md).
+
+## J02 — Convert Tutti packets
+
+Effort 2 days · 100% complete
+
+A maintainer assigns APIDs to message definitions. A .NET application installs
+the generated package, decodes a datagram, handles the typed body and encodes
+an outbound packet with caller-supplied metadata. See [issue 005](issues/005-ccsds-packet-codecs.md).

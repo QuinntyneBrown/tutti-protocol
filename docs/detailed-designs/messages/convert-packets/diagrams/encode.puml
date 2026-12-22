@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+box "Frontend — Station application" #E0F2FE
+ participant Caller
+end box
+box "Backend — Generated C# library" #ECFDF3
+ participant CcsdsCodec
+ participant MessageJson
+end box
+box "Backend — Station transport" #FFF4E5
+ participant Socket
+end box
+Caller -> CcsdsCodec : Serialize typed packet
+CcsdsCodec -> CcsdsCodec : Check metadata (L2-007)
+CcsdsCodec -> MessageJson : Validate body
+MessageJson --> CcsdsCodec : Typed value
+CcsdsCodec -> CcsdsCodec : Encode UTF-8 and check MTU
+alt Invalid
+ CcsdsCodec --> Caller : Exception
+else Fits
+ CcsdsCodec --> Caller : Header and payload (L2-007)
+ Caller -> Socket : Send datagram
+end
+@enduml

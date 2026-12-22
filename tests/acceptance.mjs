@@ -1,5 +1,5 @@
 // Acceptance Test
-// Traces to: L2-001, L2-002, L2-003, L2-004, L2-005
+// Traces to: L2-001, L2-002, L2-003, L2-004, L2-005, L2-006, L2-007, L2-008, L2-009
 // Install the tool and consume both packages outside the repository.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -19,9 +19,9 @@ const generate = out => run(root, tool, 'input.json', out);
 try {
   run('.', 'dotnet', 'pack', 'src/Tutti.Messages.Tool', '-o', root);
   run(root, 'dotnet', 'tool', 'install', 'Tutti.Messages.Tool', '--tool-path', 'bin',
-    '--source', root, '--version', '1.0.0');
+    '--source', root, '--version', '1.1.0');
   const version = () => execFileSync(tool, ['--version'], { encoding: 'utf8' }).trim();
-  assert.equal(version(), '1.0.0');
+  assert.equal(version(), '1.1.0');
 
   // L2-001, L2-005
   function reject(...args) {
@@ -33,7 +33,17 @@ try {
   reject();
   reject('missing', 'bad');
   const contract = JSON.parse(readFileSync('examples/messages.json'));
-  const json = changes => JSON.stringify({ ...contract, ...changes });
+  const { apids, ...legacy } = contract;
+  const json = changes => JSON.stringify({ ...legacy, ...changes });
+  // L2-006
+  write(json({ apids: { CommandResponse: 22 } }));
+  generate('mapped');
+  assert.ok(existsSync(join(root, 'mapped/csharp/Packets.cs')), 'Missing generated CCSDS codec');
+  for (const routes of [null, [], { Missing: 1 }, { CommandResponse: 0 }, { CommandResponse: 23 },
+      { CommandResponse: 1.1 }, { CommandResponse: '22' }, { CommandResponse: 22, Command: 22 }]) {
+    write(json({ apids: routes }));
+    reject('input.json', 'bad');
+  }
   for (const data of [
     '{secret', ' '.repeat(1048577), json({ extra: 'secret' }), json({ name: '../secret' }),
     json({ version: '01.2.3' }), json({ version: '1.2.3\n' }), json({ version: '1000000.0.0' }),
@@ -54,8 +64,16 @@ try {
   generate('next');
   assert.match(read('next/csharp/Messages.csproj'), /<Version>2.0.0<\/Version>/);
   assert.equal(JSON.parse(read('next/angular/package.json')).version, '2.0.0');
-  assert.equal(version(), '1.0.0');
-  write(json({ messages: { ...contract.messages, Sample: {
+  assert.equal(version(), '1.1.0');
+  assert.ok(!existsSync(join(root, 'next/csharp/Packets.cs')));
+  // L2-009
+  write(JSON.stringify(contract));
+  generate('station');
+  for (const path of ['csharp/Messages.csproj', 'csharp/Messages.cs', 'csharp/Packets.cs',
+      'angular/package.json', 'angular/index.ts']) {
+    assert.equal(read('station/' + path), readFileSync('generated/' + path, 'utf8'), path);
+  }
+  write(json({ version: '1.2.3', apids, messages: { ...contract.messages, Sample: {
     label: 'string', count: 'integer', active: 'boolean', rate: 'number'
   }, Ping: {} } }));
   generate('out');
@@ -69,18 +87,25 @@ try {
   console.log('Contract and output checks passed');
 
   // L2-002, L2-003, L2-004
-  const app = join(root, 'consumer');
-  cpSync('tests/consumer', app, { recursive: true });
   run(root, 'dotnet', 'pack', 'out/csharp', '-o', root);
-  run(app, 'dotnet', 'add', 'package', 'Tutti.Station.Messages', '--version', '1.2.3', '--no-restore');
-  run(app, 'dotnet', 'restore', '-p:RestoreAdditionalProjectSources=' + root);
   const angular = join(root, 'out/angular');
   run(angular, 'npm', 'install', '--no-audit', '--no-fund');
   run(angular, 'npm', 'pack', '--pack-destination', root);
-  run(app, 'npm', 'install', '--no-audit', '--no-fund', '../tutti-station-messages-1.2.3.tgz',
-    '@angular/core@21', '@microsoft/signalr@10', 'typescript@5.9', '@types/node@24');
-  run(app, 'npm', 'exec', '--', 'tsc', '--strict', '--module', 'nodenext', '--target', 'es2022', 'client.mts');
-  run(app, 'dotnet', 'run', '--no-restore');
+  for (const [folder, version] of [['scalars', '1.2.3'], ['consumer', contract.version]]) {
+    const app = join(root, folder);
+    const feed = folder === 'scalars' ? root : join(process.cwd(), 'generated/packages');
+    if (folder === 'scalars') {
+      for (const file of ['Consumer.csproj', 'package.json', 'PacketTests.cs'])
+        cpSync(join('tests/consumer', file), join(app, file));
+    }
+    cpSync('tests/' + folder, app, { recursive: true });
+    run(app, 'dotnet', 'add', 'package', 'Tutti.Station.Messages', '--version', version, '--no-restore');
+    run(app, 'dotnet', 'restore', '-p:RestoreAdditionalProjectSources=' + feed);
+    run(app, 'npm', 'install', '--no-audit', '--no-fund', join(feed, 'tutti-station-messages-' + version + '.tgz'),
+      '@angular/core@21', '@microsoft/signalr@10', 'typescript@5.9', '@types/node@24');
+    run(app, 'npm', 'exec', '--', 'tsc', '--strict', '--module', 'nodenext', '--target', 'es2022', 'client.mts');
+    run(app, 'dotnet', 'run', '--no-restore');
+  }
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

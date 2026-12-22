@@ -1,19 +1,15 @@
-// Acceptance Test — L2-002, L2-003, L2-004
+// Acceptance Test — L2-002, L2-003, L2-004, L2-006, L2-009
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
 import { Injector } from '@angular/core';
 import { HubConnectionBuilder } from '@microsoft/signalr';
-import { MessageClient, provideMessages, deserializeSample, serializeSample, deserializeCommandResponse } from 'tutti-station-messages';
+import { MessageClient, provideMessages, deserializeCommand, deserializeCommandResponse } from 'tutti-station-messages';
 
-const [, , url, json, response] = process.argv;
-const sample = deserializeSample(json);
-assert.deepEqual(sample, { label: 'héllo', count: -2147483648, active: true, rate: 1.5 });
-writeFileSync('sample.json', serializeSample(sample));
-for (const item of [{}, null, { ...sample, label: null }, { ...sample, active: 'false' },
-    { ...sample, extra: 1 }, { ...sample, count: 2147483648 }]) {
-  assert.throws(() => deserializeSample(JSON.stringify(item)));
+const [, , url, response] = process.argv;
+const command = { operator: 'station', command: 'ProbeAgents', id: 'id', mac: 'value', parameters: {} };
+assert.deepEqual(deserializeCommand(JSON.stringify(command)), command);
+for (const parameters of [null, [], 1]) {
+  assert.throws(() => deserializeCommand(JSON.stringify({ ...command, parameters })));
 }
-assert.throws(() => serializeSample({ ...sample, rate: Infinity }));
 const connection = new HubConnectionBuilder().withUrl(url).build();
 const client = Injector.create({ providers: [provideMessages(connection)] }).get(MessageClient);
 const expected = deserializeCommandResponse(response);

@@ -4,7 +4,7 @@ namespace Tutti.Messages.Domain;
 
 public record Message(string Name, Dictionary<string, string> Fields);
 
-public record Contract(string Name, string Version, Message[] Messages)
+public record Contract(string Name, string Version, Message[] Messages, Dictionary<string, int> Apids)
 {
     private const string Identifier = @"\A[A-Z][a-zA-Z0-9]{0,63}\z";
     private const string Field = @"\A[a-z][a-zA-Z0-9]{0,63}\z";
@@ -16,6 +16,11 @@ public record Contract(string Name, string Version, Message[] Messages)
             throw new InvalidDataException("Invalid contract name or version.");
         if (Messages.Length is < 1 or > 256 || Collide(Messages.Select(m => m.Name)))
             throw new InvalidDataException("Expected 1–256 distinct messages.");
+
+        if (Apids.Values.Distinct().Count() != Apids.Count ||
+            Apids.Any(route => route.Value is not (>= 1 and <= 22 or 100) ||
+                route.Key == "Ccsds" || !Messages.Any(message => message.Name == route.Key)))
+            throw new InvalidDataException("Expected distinct APIDs 1–22 or 100 for known packet types.");
 
         foreach (var message in Messages)
         {
@@ -29,7 +34,7 @@ public record Contract(string Name, string Version, Message[] Messages)
                     key is "equalityContract" or "clone" or "printMembers" or "deconstruct" or
                         "toString" or "getHashCode" or "equals" or "getType")
                     throw new InvalidDataException("Invalid or reserved field name.");
-                if (type is not ("string" or "boolean" or "integer" or "number"))
+                if (type is not ("string" or "boolean" or "integer" or "number" or "object"))
                     throw new InvalidDataException("Unsupported field type.");
             }
         }

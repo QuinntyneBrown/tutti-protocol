@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+Person(dev, "Maintainer")
+System(tool, "Tutti generator")
+System_Ext(app, ".NET application")
+System_Ext(peer, "Tutti node")
+Rel(dev, tool, "Defines routes", "JSON")
+Rel(tool, app, "Supplies packet codec")
+BiRel(app, peer, "Exchanges packets", "CCSDS")
+@enduml

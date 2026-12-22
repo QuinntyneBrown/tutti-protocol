@@ -8,6 +8,8 @@ internal sealed class CSharpEmitter : IEmitter
     public IEnumerable<FileOutput> Emit(Contract contract)
     {
         var package = $"Tutti.{contract.Name}.Messages";
+        if (contract.Apids.Count > 0)
+            yield return new("csharp/Packets.cs", PacketEmitter.Render(package, contract.Apids));
         yield return new("csharp/Messages.csproj", $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
@@ -36,7 +38,7 @@ internal sealed class CSharpEmitter : IEmitter
 
             public static class MessageJson
             {
-                private static readonly JsonSerializerOptions Options = new()
+                internal static readonly JsonSerializerOptions Options = new()
                 {
                     RespectRequiredConstructorParameters = true,
                     RespectNullableAnnotations = true,
@@ -61,6 +63,7 @@ internal sealed class CSharpEmitter : IEmitter
             var type = field.Value switch
             {
                 "integer" => "int", "number" => "double", "boolean" => "bool", "string" => "string",
+                "object" => "JsonElement",
                 _ => throw new InvalidOperationException()
             };
             var name = char.ToUpperInvariant(field.Key[0]) + field.Key[1..];
@@ -78,6 +81,7 @@ internal sealed class CSharpEmitter : IEmitter
             return field.Value switch
             {
                 "number" => $" || !double.IsFinite(value.{property})",
+                "object" => $" || value.{property}.ValueKind != JsonValueKind.Object",
                 "string" => $" || value.{property} is null",
                 _ => ""
             };

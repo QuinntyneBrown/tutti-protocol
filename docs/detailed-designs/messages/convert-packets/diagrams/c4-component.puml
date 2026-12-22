@@ -1,0 +1,15 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+Container_Boundary(cli, "Tutti generator") {
+ Component(reader, "ContractReader", "JSON adapter")
+ Component(domain, "Contract", "Domain")
+ Component(gen, "Generate", "Application")
+ Component(cs, "CSharpEmitter", "Adapter")
+ Component(packet, "PacketEmitter", "Adapter")
+}
+Rel(reader, domain, "Builds routes")
+Rel(gen, domain, "Validates")
+Rel(gen, cs, "Calls through IEmitter")
+Rel(cs, packet, "Requests packet source")
+@enduml
