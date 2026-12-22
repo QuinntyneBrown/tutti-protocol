@@ -1,6 +1,6 @@
 {
   "name": "Station",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "apids": {
     "CommandResponse": 22,
     "Command": 100

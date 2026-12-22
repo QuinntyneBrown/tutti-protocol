@@ -13,6 +13,14 @@ Import frontend types and functions from the package root.
 
 ## C# packet conversion
 
+For [Tutti issue 250](https://github.com/QuinntyneBrown/tutti/blob/main/docs/issues/250-station-package.md),
+use `CcsdsCodec.SerializeEnvelope(apid, sequence, utcMs, node, body, pathMtu)`
+and `CcsdsCodec.DeserializeEnvelope(bytes, pathMtu)` for schema 1 framing.
+The body is a JSON object (`JsonElement`). This layer checks APIDs 1–22 and 100,
+preserves null samples and raw signed parameters, and leaves field validation
+and command authentication to the application. The typed methods below still
+require a contract mapping.
+
 Install the Station NuGet package from the local feed in `generated/packages`.
 The following example creates one [schema 1 datagram](README.md#packet-layout)
 and reads the typed response from its bytes.
@@ -42,15 +50,15 @@ following commands with fresh tool and output directories.
 
 ```sh
 dotnet pack src/Tutti.Messages.Tool -o artifacts/feed
-dotnet tool install Tutti.Messages.Tool --version 1.2.1 --source ./artifacts/feed --tool-path ./artifacts/bin
+dotnet tool install Tutti.Messages.Tool --version 1.3.0 --source ./artifacts/feed --tool-path ./artifacts/bin
 ./artifacts/bin/tutti-messages --version
 ./artifacts/bin/tutti-messages examples/messages.json artifacts/station
 dotnet pack artifacts/station/csharp -o artifacts/feed
 (cd artifacts/station/angular && npm install && npm pack)
 ```
 
-The example produces `Tutti.Station.Messages.1.3.2.nupkg` in the feed and
-`tutti-station-messages-1.3.2.tgz` in the Angular directory. Install the NuGet
+The example produces `Tutti.Station.Messages.1.4.0.nupkg` in the feed and
+`tutti-station-messages-1.4.0.tgz` in the Angular directory. Install the NuGet
 package with the feed as an additional package source. Install the tarball
 with npm in an Angular application that uses `@microsoft/signalr` 10.
 The tool writes source locally. Packing and publishing remain separate steps.

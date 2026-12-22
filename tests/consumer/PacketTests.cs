@@ -21,6 +21,19 @@ static class PacketTests
             .. """{"operator":"station","id":"11111111-2222-4333-8444-555555555555","command":"ProbeAgents","parameters":{},"mac":"JgDGtIiYuXJM0kfkm3KDUnSGmj/Y+M/+xUEujkMcFxE="}"""u8
         ];
         var node = Guid.Parse("00112233-4455-4677-8899-aabbccddeeff");
+        // Tutti L2-250: raw state and failure envelopes retain nulls and precise counters.
+        var sample = JsonElement.Parse("""{"cycle":9007199254740993,"data":null}""");
+        for (int apid = 1; apid <= 21; apid++)
+        {
+            var frame = CcsdsCodec.SerializeEnvelope(apid, 16383, -1, node, sample);
+            var item = CcsdsCodec.DeserializeEnvelope(frame);
+            if (item.Apid != apid || item.Node != node || item.Sequence != 16383 || item.UtcMs != -1 ||
+                item.Body.GetRawText() != sample.GetRawText()) throw new Exception("Envelope mismatch");
+            Reject(() => CcsdsCodec.Deserialize(frame));
+        }
+        Reject(() => CcsdsCodec.SerializeEnvelope(23, 0, 0, node, sample));
+        Reject(() => CcsdsCodec.SerializeEnvelope(1, 0, 0, node, JsonElement.Parse("[]")));
+        Reject(() => CcsdsCodec.SerializeEnvelope(1, 0, 0, node, JsonElement.Parse("""{"a":1,"a":2}""")));
         var request = (CommandPacket)CcsdsCodec.Deserialize(command);
         if (request is not { Apid: 100, Sequence: 7, UtcMs: 1700000000000, Body.Command: "ProbeAgents" } ||
             request.Node != node || !CcsdsCodec.Serialize(request).SequenceEqual(command))

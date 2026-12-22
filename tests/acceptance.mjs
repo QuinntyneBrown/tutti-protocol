@@ -47,9 +47,9 @@ function checkLayout(dir, messages, mapped) {
 try {
   run('.', 'dotnet', 'pack', 'src/Tutti.Messages.Tool', '-o', root);
   run(root, 'dotnet', 'tool', 'install', 'Tutti.Messages.Tool', '--tool-path', 'bin',
-    '--source', root, '--version', '1.2.1');
+    '--source', root, '--version', '1.3.0');
   const version = () => execFileSync(tool, ['--version'], { encoding: 'utf8' }).trim();
-  assert.equal(version(), '1.2.1');
+  assert.equal(version(), '1.3.0');
 
   // L2-001, L2-005
   function reject(...args) {
@@ -95,7 +95,7 @@ try {
   generate('next');
   assert.match(read('next/csharp/Messages.csproj'), /<Version>2.0.0<\/Version>/);
   assert.equal(JSON.parse(read('next/angular/package.json')).version, '2.0.0');
-  assert.equal(version(), '1.2.1');
+  assert.equal(version(), '1.3.0');
   checkLayout('next', ['Ping'], []);
   // L2-009
   write(JSON.stringify(contract));
