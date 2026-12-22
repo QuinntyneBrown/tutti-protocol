@@ -5,6 +5,7 @@ CCSDS messages exchanged between Tutti and Tutti Mission Control.
 - [Packet layout and routing](docs/README.md)
 - [Telemetry and failure events](docs/telemetry.md)
 - [Commands and responses](docs/commands.md)
+- [Generate C# and Angular SignalR packages](docs/generator.md)
 
 ## Issue viewer
 

@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Container>
+LAYOUT_WITH_LEGEND()
+Person(dev, "Maintainer")
+System_Boundary(tool, "Tutti messages") {
+ Container(cli, "Generator", ".NET tool")
+ Container(cs, "C# library", "NuGet")
+ Container(ts, "Angular library", "npm")
+}
+System_Ext(hub, "Application hub")
+Rel(dev, cli, "Runs")
+Rel(cli, cs, "Writes project")
+Rel(cli, ts, "Writes project")
+BiRel(cs, hub, "SignalR")
+BiRel(ts, hub, "SignalR")
+@enduml

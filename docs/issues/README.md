@@ -8,3 +8,5 @@ Copy `TEMPLATE.md` to the next consecutive `NNN-short-slug.md` and match the num
 Never reuse a number. Keep the metadata line intact. Use Open or Completed for status,
 Slice or Epic for type, a journey code or n/a, and an effort estimate in days.
 The viewer counts Markdown checkboxes. Edit and commit the Markdown to update an issue.
+
+- [004 — Generate SignalR message packages](004-generate-message-packages.md) · Completed

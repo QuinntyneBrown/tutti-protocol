@@ -1,0 +1,10 @@
+{
+  "name": "Station",
+  "version": "1.2.3",
+  "messages": {
+    "CommandResponse": {
+      "id": "string",
+      "status": "string"
+    }
+  }
+}

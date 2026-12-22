@@ -1,0 +1,20 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_WITH_LEGEND()
+Container_Boundary(tool, "Generator") {
+ Component(cli, "CLI", ".NET")
+ Component(reader, "ContractReader", "System.Text.Json")
+ Component(domain, "Contract", "Domain")
+ Component(gen, "Generate", "Application")
+ Component(port, "IEmitter", "Application")
+ Component(cs, "CSharpEmitter", "Adapter")
+ Component(ts, "AngularEmitter", "Adapter")
+}
+Rel(cli, reader, "Parses input")
+Rel(reader, domain, "Constructs")
+Rel(cli, gen, "Runs")
+Rel(gen, domain, "Uses")
+Rel(gen, port, "Requests files")
+Rel(cs, port, "Implements")
+Rel(ts, port, "Implements")
+@enduml

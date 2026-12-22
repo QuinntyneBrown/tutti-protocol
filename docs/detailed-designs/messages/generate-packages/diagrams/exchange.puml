@@ -1,0 +1,39 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+box "Frontend — Angular application" #E0F2FE
+ participant Angular
+ participant "MessageClient" as ts
+end box
+box "Backend — Application hub" #D1FADF
+ participant Hub
+end box
+box "Backend — .NET consumer" #ECFDF3
+ participant "MessageClient" as cs
+ participant Consumer
+end box
+Consumer -> cs : Subscribe (L2-003)
+Angular -> ts : Send typed message
+ts -> ts : Validate (L2-002)
+ts -> Hub : Named method with object
+Hub -> Hub : Authorize and route
+Hub -> cs : Named event
+alt Valid payload
+ cs -> Consumer : Typed callback (L2-003)
+else Invalid
+ cs -> cs : Reject (L2-002)
+end
+Consumer -> cs : Dispose registration
+@enduml

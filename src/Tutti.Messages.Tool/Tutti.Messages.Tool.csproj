@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>tutti-messages</ToolCommandName>
+    <Version>1.0.0</Version>
+    <Description>Generate typed C# and Angular SignalR packages from a JSON contract.</Description>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tutti.Messages.Core/Tutti.Messages.Core.csproj" />
+  </ItemGroup>
+</Project>

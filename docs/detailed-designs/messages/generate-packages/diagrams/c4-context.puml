@@ -1,0 +1,11 @@
+@startuml
+!include <C4/C4_Context>
+LAYOUT_WITH_LEGEND()
+Person(dev, "Maintainer")
+System(gen, "Tutti message tool")
+System_Ext(app, "Consumer applications")
+System_Ext(hub, "Application hub")
+Rel(dev, gen, "Supplies definition", "JSON")
+Rel(gen, app, "Provides typed clients")
+BiRel(app, hub, "Exchanges messages", "SignalR")
+@enduml

@@ -2,6 +2,7 @@
   "name": "tutti-protocol",
   "private": true,
   "scripts": {
-    "issues": "node tools/issues-viewer/server.mjs"
+    "issues": "node tools/issues-viewer/server.mjs",
+    "test": "node tests/acceptance.mjs"
   }
 }

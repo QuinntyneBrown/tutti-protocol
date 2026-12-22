@@ -1,0 +1,42 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 12
+skinparam defaultFontName Arial
+skinparam ArrowColor #344054
+skinparam rectangle {
+  BorderColor #344054
+  FontColor #101828
+}
+skinparam package {
+  BorderColor #667085
+  FontColor #101828
+  BackgroundColor #F9FAFB
+}
+actor Maintainer
+box "Frontend — Tool command line" #E0F2FE
+ participant CLI
+end box
+box "Backend — Application and domain" #ECFDF3
+ participant Contract
+ participant Generate
+end box
+box "Backend — Infrastructure" #FFF4E5
+ participant Emitters
+ participant Files
+end box
+Maintainer -> CLI : Input path and destination
+CLI -> Files : Read bounded input (L2-005)
+Files --> CLI : JSON
+CLI -> Contract : Parse and validate (L2-001)
+alt Invalid input or occupied path
+ CLI --> Maintainer : Failure without payload
+else Valid
+ CLI -> Generate : Run
+ Generate -> Emitters : Emit both projects (L2-004)
+ Emitters --> Generate : Versioned files
+ Generate --> CLI : Outputs
+ CLI -> Files : Stage and rename (L2-005)
+ CLI --> Maintainer : Exit status
+end
+@enduml
