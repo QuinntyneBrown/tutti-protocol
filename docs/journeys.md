@@ -19,7 +19,7 @@ an outbound packet with caller-supplied metadata. See [issue 005](issues/005-ccs
 
 ## J03 — Locate a generated type
 
-Effort 1 day · 100% complete
+Effort 2 days · 100% complete
 
-A developer generates both projects, opens a message by its type name and
-uses the same package imports after rebuilding. See [issue 006](issues/006-one-file-per-type.md).
+A developer generates both projects, locates a message by its C# type name or kebab-case TypeScript filename and
+uses the same package imports after rebuilding. See [issue 006](issues/006-one-file-per-type.md). See [issue 007](issues/007-kebab-case-frontend.md).

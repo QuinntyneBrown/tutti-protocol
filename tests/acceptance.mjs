@@ -25,7 +25,12 @@ function checkLayout(dir, messages, mapped) {
   const packets = mapped.length ? ['CcsdsPacket', 'CcsdsCodec', 'RawObjectConverter',
     ...mapped.map(name => name + 'Packet')] : [];
   const csharp = [...types, ...packets, 'MessageJson', 'MessageClient'].map(t => 'csharp/' + t + '.cs');
-  const angular = [...types, 'MessageClient'].map(t => 'angular/' + t + '.ts');
+  const angularTypes = new Map([...types, 'MessageClient'].map(type => {
+    const stem = type.replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
+      .replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+    return ['angular/' + stem + '.ts', type];
+  }));
+  const angular = [...angularTypes.keys()];
   assert.deepEqual(files(dir), [...csharp, ...angular, 'angular/index.ts',
     'angular/package.json', 'csharp/Messages.csproj'].sort());
   for (const path of [...csharp, ...angular]) {
@@ -33,7 +38,7 @@ function checkLayout(dir, messages, mapped) {
     const declarations = source.replace(/^import .*$/gm, '');
     const names = [...declarations.matchAll(/\b(?:class|record|interface|enum|struct|type)\s+(\w+)/g)]
       .map(match => match[1]);
-    assert.deepEqual(names, [path.split('/')[1].split('.')[0]], path);
+    assert.deepEqual(names, [angularTypes.get(path) ?? path.split('/')[1].split('.')[0]], path);
   }
   for (const line of read(dir + '/angular/index.ts').trim().split('\n'))
     assert.match(line, /^export .* from '/);
@@ -42,9 +47,9 @@ function checkLayout(dir, messages, mapped) {
 try {
   run('.', 'dotnet', 'pack', 'src/Tutti.Messages.Tool', '-o', root);
   run(root, 'dotnet', 'tool', 'install', 'Tutti.Messages.Tool', '--tool-path', 'bin',
-    '--source', root, '--version', '1.2.0');
+    '--source', root, '--version', '1.2.1');
   const version = () => execFileSync(tool, ['--version'], { encoding: 'utf8' }).trim();
-  assert.equal(version(), '1.2.0');
+  assert.equal(version(), '1.2.1');
 
   // L2-001, L2-005
   function reject(...args) {
@@ -61,6 +66,7 @@ try {
   // L2-006
   write(json({ apids: { CommandResponse: 22 } }));
   generate('mapped');
+  assert.ok(existsSync(join(root, 'mapped/angular/command-message.ts')));
   checkLayout('mapped', Object.keys(contract.messages), ['CommandResponse']);
   write(json({ messages: { CCSDS: {} }, apids: { CCSDS: 1 } }));
   reject('input.json', 'bad');
@@ -89,7 +95,7 @@ try {
   generate('next');
   assert.match(read('next/csharp/Messages.csproj'), /<Version>2.0.0<\/Version>/);
   assert.equal(JSON.parse(read('next/angular/package.json')).version, '2.0.0');
-  assert.equal(version(), '1.2.0');
+  assert.equal(version(), '1.2.1');
   checkLayout('next', ['Ping'], []);
   // L2-009
   write(JSON.stringify(contract));
@@ -100,10 +106,10 @@ try {
   }
   write(json({ version: '1.2.3', apids, messages: { ...contract.messages, Sample: {
     label: 'string', count: 'integer', active: 'boolean', rate: 'number'
-  }, Ping: {} } }));
+  }, Ping: {}, HTTPStatus: {} } }));
   generate('out');
   generate('copy');
-  checkLayout('out', [...Object.keys(contract.messages), 'Sample', 'Ping'], Object.keys(apids));
+  checkLayout('out', [...Object.keys(contract.messages), 'Sample', 'Ping', 'HTTPStatus'], Object.keys(apids));
   reject('input.json', 'next');
   assert.equal(JSON.parse(read('next/angular/package.json')).version, '2.0.0');
   assert.deepEqual(files('out'), files('copy'));

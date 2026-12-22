@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Tutti.Messages.Application;
 using Tutti.Messages.Domain;
 
@@ -5,6 +6,9 @@ namespace Tutti.Messages.Adapters;
 
 internal sealed class AngularEmitter : IEmitter
 {
+    private static string ModuleName(Message message) =>
+        JsonNamingPolicy.KebabCaseLower.ConvertName(message.Name + "Message");
+
     public IEnumerable<FileOutput> Emit(Contract contract)
     {
         yield return new("angular/package.json", $$"""
@@ -23,11 +27,11 @@ internal sealed class AngularEmitter : IEmitter
             }
             """);
         foreach (var message in contract.Messages)
-            yield return new($"angular/{message.Name}Message.ts", Codec(message));
+            yield return new($"angular/{ModuleName(message)}.ts", Codec(message));
 
         var imports = contract.Messages.Select(m =>
-            $"import {{ type {m.Name}Message, validate{m.Name} }} from './{m.Name}Message.js';");
-        yield return new("angular/MessageClient.ts", $$"""
+            $"import {{ type {m.Name}Message, validate{m.Name} }} from './{ModuleName(m)}.js';");
+        yield return new("angular/message-client.ts", $$"""
             import type { Provider } from '@angular/core';
             import type { HubConnection } from '@microsoft/signalr';
             {{string.Join("\n", imports)}}
@@ -44,10 +48,10 @@ internal sealed class AngularEmitter : IEmitter
             """);
 
         var exports = contract.Messages.Select(m =>
-            $"export {{ type {m.Name}Message, serialize{m.Name}, deserialize{m.Name} }} from './{m.Name}Message.js';");
+            $"export {{ type {m.Name}Message, serialize{m.Name}, deserialize{m.Name} }} from './{ModuleName(m)}.js';");
         yield return new("angular/index.ts", $$"""
             {{string.Join("\n", exports)}}
-            export { MessageClient, provideMessages } from './MessageClient.js';
+            export { MessageClient, provideMessages } from './message-client.js';
             """);
     }
 

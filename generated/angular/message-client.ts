@@ -1,7 +1,7 @@
 import type { Provider } from '@angular/core';
 import type { HubConnection } from '@microsoft/signalr';
-import { type CommandMessage, validateCommand } from './CommandMessage.js';
-import { type CommandResponseMessage, validateCommandResponse } from './CommandResponseMessage.js';
+import { type CommandMessage, validateCommand } from './command-message.js';
+import { type CommandResponseMessage, validateCommandResponse } from './command-response-message.js';
 
 export class MessageClient {
   constructor(private readonly connection: HubConnection) {}

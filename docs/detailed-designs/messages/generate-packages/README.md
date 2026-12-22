@@ -12,9 +12,9 @@ A contract names the messages that applications exchange through a SignalR hub. 
 - `CSharpEmitter` writes a .NET project and records with explicit JSON field names. `AngularEmitter` writes a TypeScript project with ES modules, declarations and an Angular provider. Both derive package identities from the contract name. The tool assembly carries its own version.
 - The generated `MessageClient` uses a caller-owned connection. Each send validates the object before transmission. Each subscription checks incoming JSON before invoking the callback. Disposal removes only that registration. The host supplies credentials and the hub enforces authorization.
 
-Each emitter returns a separate `FileOutput` per type. The filename matches the type name and uses the target language extension. `CSharpEmitter` separates records, `MessageJson` and `MessageClient`. `PacketEmitter` separates [packet types](../convert-packets/README.md), including the internal `RawObjectConverter`. Contract validation rejects case-insensitive filename collisions before emission.
+Each emitter returns a separate `FileOutput` per type. C# filenames match the type name. `CSharpEmitter` separates records, `MessageJson` and `MessageClient`. `PacketEmitter` separates [packet types](../convert-packets/README.md), including the internal `RawObjectConverter`. Contract validation rejects case-insensitive filename collisions before emission.
 
-`AngularEmitter` groups each interface with its validation and JSON functions. `MessageClient.ts` imports those modules directly and exports the provider. The `index.ts` entry point re-exports public types and functions while keeping validators internal to the package.
+`AngularEmitter` groups each interface with its validation and JSON functions. The emitter applies `JsonNamingPolicy.KebabCaseLower` to each message type name for both source filenames and module references. `message-client.ts` imports those modules directly and exports the provider. The `index.ts` entry point re-exports public types and functions while keeping validators internal to the package.
 
 ## Requirements
 
