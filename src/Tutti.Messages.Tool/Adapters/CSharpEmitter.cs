@@ -9,7 +9,10 @@ internal sealed class CSharpEmitter : IEmitter
     {
         var package = $"Tutti.{contract.Name}.Messages";
         if (contract.Apids.Count > 0)
-            yield return new("csharp/Packets.cs", PacketEmitter.Render(package, contract.Apids));
+        {
+            foreach (var file in PacketEmitter.Emit(package, contract.Apids))
+                yield return file;
+        }
         yield return new("csharp/Messages.csproj", $"""
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup>
@@ -27,14 +30,23 @@ internal sealed class CSharpEmitter : IEmitter
             </Project>
             """);
         string Join(Func<Message, string> render) => string.Join("\n\n", contract.Messages.Select(render));
-        yield return new("csharp/Messages.cs", $$"""
-            using Microsoft.AspNetCore.SignalR.Client;
+        foreach (var message in contract.Messages)
+        {
+            yield return new($"csharp/{message.Name}Message.cs", $$"""
+                using System.Text.Json;
+                using System.Text.Json.Serialization;
+
+                namespace {{package}};
+
+                {{Record(message)}}
+                """);
+        }
+
+        yield return new("csharp/MessageJson.cs", $$"""
             using System.Text.Json;
             using System.Text.Json.Serialization;
 
             namespace {{package}};
-
-            {{Join(Record)}}
 
             public static class MessageJson
             {
@@ -48,6 +60,13 @@ internal sealed class CSharpEmitter : IEmitter
 
             {{Join(Codec)}}
             }
+
+            """);
+        yield return new("csharp/MessageClient.cs", $$"""
+            using Microsoft.AspNetCore.SignalR.Client;
+            using System.Text.Json;
+
+            namespace {{package}};
 
             public sealed class MessageClient(HubConnection connection)
             {

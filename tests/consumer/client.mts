@@ -1,8 +1,8 @@
-// Acceptance Test — L2-002, L2-003, L2-004, L2-006, L2-009
+// Acceptance Test — L2-002, L2-003, L2-004, L2-006, L2-009, L2-010
 import assert from 'node:assert/strict';
 import { Injector } from '@angular/core';
 import { HubConnectionBuilder } from '@microsoft/signalr';
-import { MessageClient, provideMessages, deserializeCommand, deserializeCommandResponse } from 'tutti-station-messages';
+import { type CommandResponseMessage, MessageClient, provideMessages, deserializeCommand, deserializeCommandResponse } from 'tutti-station-messages';
 
 const [, , url, response] = process.argv;
 const command = { operator: 'station', command: 'ProbeAgents', id: 'id', mac: 'value', parameters: {} };
@@ -12,7 +12,7 @@ for (const parameters of [null, [], 1]) {
 }
 const connection = new HubConnectionBuilder().withUrl(url).build();
 const client = Injector.create({ providers: [provideMessages(connection)] }).get(MessageClient);
-const expected = deserializeCommandResponse(response);
+const expected: CommandResponseMessage = deserializeCommandResponse(response);
 let count = 0;
 const off = client.onCommandResponse(() => count++);
 client.onCommandResponse(value => {

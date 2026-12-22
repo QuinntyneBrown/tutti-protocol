@@ -1,5 +1,5 @@
 // Acceptance Test
-// Traces to: L2-001, L2-002, L2-003, L2-004, L2-005, L2-006, L2-007, L2-008, L2-009
+// Traces to: L2-001, L2-002, L2-003, L2-004, L2-005, L2-006, L2-007, L2-008, L2-009, L2-010
 // Install the tool and consume both packages outside the repository.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -16,12 +16,35 @@ const read = path => readFileSync(join(root, path), 'utf8');
 const write = data => writeFileSync(join(root, 'input.json'), data);
 const generate = out => run(root, tool, 'input.json', out);
 
+const files = dir => readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
+  .filter(f => f.isFile()).map(f => join(f.parentPath, f.name).slice(join(root, dir).length + 1)).sort();
+
+// L2-010: Verify all declarations, including helpers, for each contract shape.
+function checkLayout(dir, messages, mapped) {
+  const types = messages.map(name => name + 'Message');
+  const packets = mapped.length ? ['CcsdsPacket', 'CcsdsCodec', 'RawObjectConverter',
+    ...mapped.map(name => name + 'Packet')] : [];
+  const csharp = [...types, ...packets, 'MessageJson', 'MessageClient'].map(t => 'csharp/' + t + '.cs');
+  const angular = [...types, 'MessageClient'].map(t => 'angular/' + t + '.ts');
+  assert.deepEqual(files(dir), [...csharp, ...angular, 'angular/index.ts',
+    'angular/package.json', 'csharp/Messages.csproj'].sort());
+  for (const path of [...csharp, ...angular]) {
+    const source = read(dir + '/' + path);
+    const declarations = source.replace(/^import .*$/gm, '');
+    const names = [...declarations.matchAll(/\b(?:class|record|interface|enum|struct|type)\s+(\w+)/g)]
+      .map(match => match[1]);
+    assert.deepEqual(names, [path.split('/')[1].split('.')[0]], path);
+  }
+  for (const line of read(dir + '/angular/index.ts').trim().split('\n'))
+    assert.match(line, /^export .* from '/);
+}
+
 try {
   run('.', 'dotnet', 'pack', 'src/Tutti.Messages.Tool', '-o', root);
   run(root, 'dotnet', 'tool', 'install', 'Tutti.Messages.Tool', '--tool-path', 'bin',
-    '--source', root, '--version', '1.1.0');
+    '--source', root, '--version', '1.2.0');
   const version = () => execFileSync(tool, ['--version'], { encoding: 'utf8' }).trim();
-  assert.equal(version(), '1.1.0');
+  assert.equal(version(), '1.2.0');
 
   // L2-001, L2-005
   function reject(...args) {
@@ -38,7 +61,9 @@ try {
   // L2-006
   write(json({ apids: { CommandResponse: 22 } }));
   generate('mapped');
-  assert.ok(existsSync(join(root, 'mapped/csharp/Packets.cs')), 'Missing generated CCSDS codec');
+  checkLayout('mapped', Object.keys(contract.messages), ['CommandResponse']);
+  write(json({ messages: { CCSDS: {} }, apids: { CCSDS: 1 } }));
+  reject('input.json', 'bad');
   for (const routes of [null, [], { Missing: 1 }, { CommandResponse: 0 }, { CommandResponse: 23 },
       { CommandResponse: 1.1 }, { CommandResponse: '22' }, { CommandResponse: 22, Command: 22 }]) {
     write(json({ apids: routes }));
@@ -64,13 +89,13 @@ try {
   generate('next');
   assert.match(read('next/csharp/Messages.csproj'), /<Version>2.0.0<\/Version>/);
   assert.equal(JSON.parse(read('next/angular/package.json')).version, '2.0.0');
-  assert.equal(version(), '1.1.0');
-  assert.ok(!existsSync(join(root, 'next/csharp/Packets.cs')));
+  assert.equal(version(), '1.2.0');
+  checkLayout('next', ['Ping'], []);
   // L2-009
   write(JSON.stringify(contract));
   generate('station');
-  for (const path of ['csharp/Messages.csproj', 'csharp/Messages.cs', 'csharp/Packets.cs',
-      'angular/package.json', 'angular/index.ts']) {
+  checkLayout('station', Object.keys(contract.messages), Object.keys(apids));
+  for (const path of files('station')) {
     assert.equal(read('station/' + path), readFileSync('generated/' + path, 'utf8'), path);
   }
   write(json({ version: '1.2.3', apids, messages: { ...contract.messages, Sample: {
@@ -78,8 +103,7 @@ try {
   }, Ping: {} } }));
   generate('out');
   generate('copy');
-  const files = dir => readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
-    .filter(f => f.isFile()).map(f => join(f.parentPath, f.name).slice(join(root, dir).length + 1)).sort();
+  checkLayout('out', [...Object.keys(contract.messages), 'Sample', 'Ping'], Object.keys(apids));
   reject('input.json', 'next');
   assert.equal(JSON.parse(read('next/angular/package.json')).version, '2.0.0');
   assert.deepEqual(files('out'), files('copy'));

@@ -4,6 +4,13 @@ The repository includes the generated [C# project](../generated/csharp/),
 [Angular project](../generated/angular/) and [installable archives](../generated/packages/).
 The Station contract maps command responses to APID 22 and commands to APID 100.
 
+The example's `name` is `Station`, which gives the C# namespace and package
+`Tutti.Station.Messages` and the npm package `tutti-station-messages`.
+Each generated type has its own file, such as
+[`CommandMessage.cs`](../generated/csharp/CommandMessage.cs) or
+[`CommandMessage.ts`](../generated/angular/CommandMessage.ts).
+Import frontend types and functions from the package root.
+
 ## C# packet conversion
 
 Install the Station NuGet package from the local feed in `generated/packages`.
@@ -35,15 +42,15 @@ following commands with fresh tool and output directories.
 
 ```sh
 dotnet pack src/Tutti.Messages.Tool -o artifacts/feed
-dotnet tool install Tutti.Messages.Tool --version 1.1.0 --source ./artifacts/feed --tool-path ./artifacts/bin
+dotnet tool install Tutti.Messages.Tool --version 1.2.0 --source ./artifacts/feed --tool-path ./artifacts/bin
 ./artifacts/bin/tutti-messages --version
 ./artifacts/bin/tutti-messages examples/messages.json artifacts/station
 dotnet pack artifacts/station/csharp -o artifacts/feed
 (cd artifacts/station/angular && npm install && npm pack)
 ```
 
-The example produces `Tutti.Station.Messages.1.3.0.nupkg` in the feed and
-`tutti-station-messages-1.3.0.tgz` in the Angular directory. Install the NuGet
+The example produces `Tutti.Station.Messages.1.3.1.nupkg` in the feed and
+`tutti-station-messages-1.3.1.tgz` in the Angular directory. Install the NuGet
 package with the feed as an additional package source. Install the tarball
 with npm in an Angular application that uses `@microsoft/signalr` 10.
 The tool writes source locally. Packing and publishing remain separate steps.
@@ -65,7 +72,7 @@ The generator does not implement a UDP bridge, command signing or a hub.
   field breaks compatibility. The tool project versions the CLI independently.
 - Optionally set `apids` to a map such as `{"CommandResponse":22}`. Each key
   matches one message name exactly. IDs must be distinct integers in 1–22 or
-  100. The name `Ccsds` is reserved for the packet base type. Unmapped messages
+  100. The name `Ccsds` (any casing) is reserved for the packet base type. Unmapped messages
   retain their JSON and SignalR APIs. The C# codec rejects unmapped IDs.
 - Set `messages` to an object with 1–256 entries. Each entry maps a message name to
   0–64 required fields. Types are `string`, `boolean`, `integer` (signed 32-bit)

@@ -22,11 +22,15 @@ internal sealed class AngularEmitter : IEmitter
               "devDependencies": { "typescript": "~5.9.3", "@angular/core": "^21.0.0", "@microsoft/signalr": "^10.0.0" }
             }
             """);
-        yield return new("angular/index.ts", $$"""
+        foreach (var message in contract.Messages)
+            yield return new($"angular/{message.Name}Message.ts", Codec(message));
+
+        var imports = contract.Messages.Select(m =>
+            $"import {{ type {m.Name}Message, validate{m.Name} }} from './{m.Name}Message.js';");
+        yield return new("angular/MessageClient.ts", $$"""
             import type { Provider } from '@angular/core';
             import type { HubConnection } from '@microsoft/signalr';
-
-            {{string.Join("\n\n", contract.Messages.Select(Codec))}}
+            {{string.Join("\n", imports)}}
 
             export class MessageClient {
               constructor(private readonly connection: HubConnection) {}
@@ -37,6 +41,13 @@ internal sealed class AngularEmitter : IEmitter
             export function provideMessages(connection: HubConnection): Provider {
               return { provide: MessageClient, useFactory: () => new MessageClient(connection) };
             }
+            """);
+
+        var exports = contract.Messages.Select(m =>
+            $"export {{ type {m.Name}Message, serialize{m.Name}, deserialize{m.Name} }} from './{m.Name}Message.js';");
+        yield return new("angular/index.ts", $$"""
+            {{string.Join("\n", exports)}}
+            export { MessageClient, provideMessages } from './MessageClient.js';
             """);
     }
 
@@ -62,7 +73,7 @@ internal sealed class AngularEmitter : IEmitter
             {{string.Join("\n", fields)}}
             }
 
-            function validate{{n}}(value: unknown): {{n}}Message {
+            export function validate{{n}}(value: unknown): {{n}}Message {
               if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== {{message.Fields.Count}})
                 throw new TypeError('Invalid {{n}}');
               const data = value as Record<string, unknown>;

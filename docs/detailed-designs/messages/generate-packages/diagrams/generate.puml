@@ -34,7 +34,7 @@ alt Invalid input or occupied path
 else Valid
  CLI -> Generate : Run
  Generate -> Emitters : Emit both projects (L2-004)
- Emitters --> Generate : Versioned files
+ Emitters --> Generate : One source file per type (L2-010)
  Generate --> CLI : Outputs
  CLI -> Files : Stage and rename (L2-005)
  CLI --> Maintainer : Exit status

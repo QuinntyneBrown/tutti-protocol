@@ -19,7 +19,7 @@ public record Contract(string Name, string Version, Message[] Messages, Dictiona
 
         if (Apids.Values.Distinct().Count() != Apids.Count ||
             Apids.Any(route => route.Value is not (>= 1 and <= 22 or 100) ||
-                route.Key == "Ccsds" || !Messages.Any(message => message.Name == route.Key)))
+                route.Key.Equals("Ccsds", StringComparison.OrdinalIgnoreCase) || !Messages.Any(message => message.Name == route.Key)))
             throw new InvalidDataException("Expected distinct APIDs 1–22 or 100 for known packet types.");
 
         foreach (var message in Messages)

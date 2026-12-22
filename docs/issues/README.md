@@ -11,3 +11,4 @@ The viewer counts Markdown checkboxes. Edit and commit the Markdown to update an
 
 - [004 — Generate SignalR message packages](004-generate-message-packages.md) · Completed
 - [005 — Generate C# CCSDS packet codecs](005-ccsds-packet-codecs.md) · Completed
+- [006 — Generate one file per type](006-one-file-per-type.md) · Completed

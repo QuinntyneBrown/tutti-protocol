@@ -1,39 +1,73 @@
+using Tutti.Messages.Application;
+
 namespace Tutti.Messages.Adapters;
 
 internal static class PacketEmitter
 {
-    public static string Render(string package, Dictionary<string, int> apids)
+    public static IEnumerable<FileOutput> Emit(string package, Dictionary<string, int> apids)
     {
         string Routes(Func<string, int, string> render) =>
             string.Join("\n", apids.Select(route => render(route.Key, route.Value)));
 
-        var records = Routes((name, id) => $$"""
-            public sealed record {{name}}Packet(int Sequence, long UtcMs, Guid Node, {{name}}Message Body)
-                : CcsdsPacket(Sequence, UtcMs, Node)
-            {
-                public override int Apid => {{id}};
-            }
-
-            """);
-        var writers = Routes((name, _) =>
-            $"                {name}Packet p => JsonSerializer.SerializeToUtf8Bytes(MessageJson.Validate(p.Body), Options),");
-        var readers = Routes((name, id) =>
-            $"                {id} => new {name}Packet(sequence, utcMs, node, MessageJson.Validate(JsonSerializer.Deserialize<{name}Message>(body, Options))),");
-
-        return $$"""
-            using System.Buffers.Binary;
-            using System.Text.Encodings.Web;
-            using System.Text.Json;
-            using System.Text.Json.Serialization;
-
+        yield return new("csharp/CcsdsPacket.cs", $$"""
             namespace {{package}};
 
             public abstract record CcsdsPacket(int Sequence, long UtcMs, Guid Node)
             {
                 public abstract int Apid { get; }
             }
+            """);
+        foreach (var (name, id) in apids)
+        {
+            yield return new($"csharp/{name}Packet.cs", $$"""
+                namespace {{package}};
 
-            {{records}}
+                public sealed record {{name}}Packet(int Sequence, long UtcMs, Guid Node, {{name}}Message Body)
+                    : CcsdsPacket(Sequence, UtcMs, Node)
+                {
+                    public override int Apid => {{id}};
+                }
+                """);
+        }
+
+        yield return new("csharp/RawObjectConverter.cs", $$"""
+            using System.Text.Json;
+            using System.Text.Json.Serialization;
+
+            namespace {{package}};
+
+            // A signed command covers the original parameters JSON, including whitespace.
+            internal sealed class RawObjectConverter : JsonConverter<JsonElement>
+            {
+                private static readonly JsonDocumentOptions Strict = new() { AllowDuplicateProperties = false };
+
+                public override JsonElement Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+                {
+                    var value = JsonElement.ParseValue(ref reader);
+                    return JsonElement.Parse(value.GetRawText(), Strict);
+                }
+
+                public override void Write(Utf8JsonWriter writer, JsonElement value, JsonSerializerOptions options)
+                {
+                    var raw = value.GetRawText();
+                    using var document = JsonDocument.Parse(raw, Strict);
+                    writer.WriteRawValue(raw);
+                }
+            }
+            """);
+
+        var writers = Routes((name, _) =>
+            $"                {name}Packet p => JsonSerializer.SerializeToUtf8Bytes(MessageJson.Validate(p.Body), Options),");
+        var readers = Routes((name, id) =>
+            $"                {id} => new {name}Packet(sequence, utcMs, node, MessageJson.Validate(JsonSerializer.Deserialize<{name}Message>(body, Options))),");
+
+        yield return new("csharp/CcsdsCodec.cs", $$"""
+            using System.Buffers.Binary;
+            using System.Text.Encodings.Web;
+            using System.Text.Json;
+
+            namespace {{package}};
+
             public static class CcsdsCodec
             {
                 private const int HeaderSize = 31;
@@ -43,25 +77,6 @@ internal static class PacketEmitter
                     Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
                     Converters = { new RawObjectConverter() }
                 };
-
-                // A signed command covers the original parameters JSON, including whitespace.
-                private sealed class RawObjectConverter : JsonConverter<JsonElement>
-                {
-                    private static readonly JsonDocumentOptions Strict = new() { AllowDuplicateProperties = false };
-
-                    public override JsonElement Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
-                    {
-                        var value = JsonElement.ParseValue(ref reader);
-                        return JsonElement.Parse(value.GetRawText(), Strict);
-                    }
-
-                    public override void Write(Utf8JsonWriter writer, JsonElement value, JsonSerializerOptions options)
-                    {
-                        var raw = value.GetRawText();
-                        using var document = JsonDocument.Parse(raw, Strict);
-                        writer.WriteRawValue(raw);
-                    }
-                }
 
                 private static int Limit(int pathMtu) => pathMtu is >= 576 and <= 65535
                     ? pathMtu - 48 : throw new ArgumentOutOfRangeException(nameof(pathMtu));
@@ -129,6 +144,6 @@ internal static class PacketEmitter
                     }
                 }
             }
-            """;
+            """);
     }
 }

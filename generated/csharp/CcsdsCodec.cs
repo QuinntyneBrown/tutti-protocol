@@ -1,26 +1,8 @@
 using System.Buffers.Binary;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace Tutti.Station.Messages;
-
-public abstract record CcsdsPacket(int Sequence, long UtcMs, Guid Node)
-{
-    public abstract int Apid { get; }
-}
-
-public sealed record CommandResponsePacket(int Sequence, long UtcMs, Guid Node, CommandResponseMessage Body)
-    : CcsdsPacket(Sequence, UtcMs, Node)
-{
-    public override int Apid => 22;
-}
-
-public sealed record CommandPacket(int Sequence, long UtcMs, Guid Node, CommandMessage Body)
-    : CcsdsPacket(Sequence, UtcMs, Node)
-{
-    public override int Apid => 100;
-}
 
 public static class CcsdsCodec
 {
@@ -31,25 +13,6 @@ public static class CcsdsCodec
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         Converters = { new RawObjectConverter() }
     };
-
-    // A signed command covers the original parameters JSON, including whitespace.
-    private sealed class RawObjectConverter : JsonConverter<JsonElement>
-    {
-        private static readonly JsonDocumentOptions Strict = new() { AllowDuplicateProperties = false };
-
-        public override JsonElement Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
-        {
-            var value = JsonElement.ParseValue(ref reader);
-            return JsonElement.Parse(value.GetRawText(), Strict);
-        }
-
-        public override void Write(Utf8JsonWriter writer, JsonElement value, JsonSerializerOptions options)
-        {
-            var raw = value.GetRawText();
-            using var document = JsonDocument.Parse(raw, Strict);
-            writer.WriteRawValue(raw);
-        }
-    }
 
     private static int Limit(int pathMtu) => pathMtu is >= 576 and <= 65535
         ? pathMtu - 48 : throw new ArgumentOutOfRangeException(nameof(pathMtu));
