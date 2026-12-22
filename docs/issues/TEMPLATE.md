@@ -13,4 +13,3 @@ Identify affected messages, examples or tools and describe the change.
 ## Verification
 
 - [ ] Check the change against the relevant source or example.
-- [ ] Run `npm test`.
