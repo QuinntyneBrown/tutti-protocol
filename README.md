@@ -32,3 +32,9 @@ Offsets start at zero. Integers use big-endian byte order.
 | 31 onward | One UTF-8 JSON object with unique property names |
 
 The packet must fit in `PathMtu - 48` bytes. At the default MTU of 1500 that leaves 1452 bytes for the packet and 1421 for JSON. Tutti drops oversized packets. It ignores malformed packets and commands addressed to another node.
+
+## Issue viewer
+
+Run `npm run issues` with Node.js and open [the local viewer](http://127.0.0.1:4321).
+No dependency installation is needed. See [issue conventions](docs/issues/README.md)
+and [project skills](.agents/skills/).
